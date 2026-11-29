@@ -40,6 +40,9 @@ const forbidden: { label: string; re: RegExp }[] = [
   { label: "hype words", re: /\b(world[- ]class|cutting[- ]edge|seamless solutions?)\b/i },
 ];
 
+/** Wording the owner asked for by name, exempt from the wording rules (About page, owner, 27 Oct 2026). */
+const ownerApproved = ["We use the best materials and the best labour available."];
+
 /** Real review text is quoted word for word and is exempt from the wording rules (not the phone rules). */
 const reviewTexts: string[] = (() => {
   try {
@@ -161,6 +164,7 @@ for (const p of pages) {
 
   let scanned = `${p.text} ${p.title} ${p.description}`;
   for (const r of reviewTexts) scanned = scanned.split(r).join(" ");
+  for (const r of ownerApproved) scanned = scanned.split(r).join(" ");
   for (const f of forbidden) {
     const m = f.re.exec(scanned);
     if (m) errors.push(`${w}: forbidden wording (${f.label}): "${scanned.slice(Math.max(0, m.index - 40), m.index + 40)}"`);
