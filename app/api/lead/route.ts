@@ -5,6 +5,9 @@ import { qualityFlags } from "@/lib/lead/quality";
 import { recordReferral, referrerFirstName } from "@/lib/referral";
 import { siteConfig } from "@/site.config";
 
+/* Room for every destination to time out in turn (lib/lead/adapters.ts) and the safety copy to still go. */
+export const maxDuration = 60;
+
 /* Best-effort rate limit per IP: 6 submissions per 10 minutes on this instance. */
 const WINDOW_MS = 10 * 60 * 1000;
 const LIMIT = 6;

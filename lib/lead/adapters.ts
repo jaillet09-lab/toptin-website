@@ -21,6 +21,14 @@ import { toAuE164 } from "./validate";
 
 type Adapter = { name: string; enabled: () => boolean; send: (lead: Lead, photos: LeadPhoto[]) => Promise<void> };
 
+/**
+ * How long one destination gets to answer. Without a limit, a GHL that accepts the request and then
+ * never answers would hold the form on "Sending" until the server gives up, and the safety copy to the
+ * System (below) would never be sent. With it, a silent GHL counts as a failure after 12 seconds and
+ * the System emails the request to info@ instead.
+ */
+const SEND_TIMEOUT_MS = 12_000;
+
 function rows(lead: Lead): [string, string][] {
   return [
     ["Name", lead.name],
@@ -145,6 +153,7 @@ const emailAdapter: Adapter = {
         html: leadToHtml(lead, photos),
         attachments: photos.map((p) => ({ filename: p.filename, content: p.data.toString("base64") })),
       }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`Email API responded ${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`);
   },
@@ -171,6 +180,7 @@ const webhookAdapter: Adapter = {
           ...(includePhotos ? { base64: p.data.toString("base64") } : {}),
         })),
       }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
   },
@@ -241,6 +251,7 @@ const ghlAdapter: Adapter = {
         userAgent: lead.userAgent,
         lead_id: lead.id,
       }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`GHL webhook responded ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
   },
