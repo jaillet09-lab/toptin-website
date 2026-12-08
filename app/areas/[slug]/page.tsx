@@ -132,9 +132,9 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
 
       <Section tone="navy" id="quote" label="Get a free quote">
         <div className="wrap grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-          <SectionHeading eyebrow="Free quote" title={`Get a free quote in ${a.name}.`} lead="Two short steps. Your suburb is already filled in." />
-          <div className="rounded-lg bg-white/[0.05] p-6 ring-1 ring-white/12 md:p-8">
-            <QuoteForm source={`area-${a.slug}`} suburb={a.name} dark />
+          <SectionHeading eyebrow="Free quote" title={`Get a free quote in ${a.name}.`} lead="Five quick taps and your number. Your suburb is already filled in." />
+          <div className="rounded-lg bg-white p-6 text-text md:p-8">
+            <QuoteForm source={`area-${a.slug}`} suburb={a.name} />
           </div>
         </div>
       </Section>

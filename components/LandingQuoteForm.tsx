@@ -2,41 +2,64 @@
 
 import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/site.config";
-import { extraOptions, insuranceOptions, optionLabel, roofTypeOptions, storeyOptions, timingOptions } from "@/lib/lead/types";
-import { referralAnswerErrors, validateLeadInput, type FieldErrors, type LeadInput } from "@/lib/lead/validate";
-import { ReferralQuestion } from "@/components/ReferralQuestion";
+import { homeownerOptions, insuranceOptions, optionLabel, roofTypeOptions, storeyOptions, timingOptions } from "@/lib/lead/types";
+import { quoteServiceOptions } from "@/data/services";
+import { validateLeadInput, type FieldErrors, type LeadInput } from "@/lib/lead/validate";
 import { track, trackConversion } from "@/lib/analytics";
 import { readRecentRequest, recentDate, saveRecentRequest, type RecentRequest } from "@/lib/lead/recent";
 import { callbackLine, nextSteps } from "@/data/next-steps";
 import { AddressField, addressPickError, type AddressStatus } from "@/components/AddressField";
 import { Icon } from "@/components/ui/Icon";
-import { SwapIcon } from "@/components/ui/SwapIcon";
 import { pulse } from "@/lib/motion";
 import { TelLink } from "@/components/ui/TelLink";
 
 type Input = Required<LeadInput>;
-const EMPTY: Input = { name: "", phone: "", email: "", address: "", service: "roof-replacement", roofType: "", roofAge: "", storeys: "", extras: "", timing: "", insurance: "", referred: "", referrerName: "", message: "" };
+const EMPTY: Input = { name: "", phone: "", email: "", address: "", service: "roof-replacement", roofType: "", roofAge: "", storeys: "", extras: "", timing: "", insurance: "", homeowner: "", referred: "", referrerName: "", message: "" };
 const STEPS = 6;
 
-/** The tap questions, in order. Each answer fills a question in the System's quote flow. */
+/**
+ * The same five questions on every form, so every lead reaches the sales call with the same
+ * answers (owner, 8 Dec 2026). The roof and storeys pre-fill the System's quote flow.
+ */
 const TAPS = [
   { key: "roofType", title: "What is on the roof now?", options: roofTypeOptions },
   { key: "storeys", title: "Single or double storey?", options: storeyOptions },
-  // Asked instead of the roof's age (owner, 27 Oct 2026)
+  { key: "timing", title: "When would you like it done?", options: timingOptions },
+  { key: "homeowner", title: "Are you the homeowner?", options: homeownerOptions },
   { key: "insurance", title: "Is this an insurance job?", options: insuranceOptions },
 ] as const;
+type TapKey = (typeof TAPS)[number]["key"];
 
 /**
- * The paid-ads landing form (owner, 27 Oct 2026: low friction, but fill as much of the quote
+ * The one quote form, on every page (owner, 8 Dec 2026). First the paid-ads landing form (owner, 27 Oct 2026: low friction, but fill as much of the quote
  * flow as we can and get people invested). Five quick taps, then name, phone and address. Every
  * tap pre-fills the System's quote flow for the team. Sent through /api/lead like every form,
  * with the page URL (and any ad click id) as the source. After sending, the person sees their
  * roof at a glance and exactly what happens next. Also the form on the referral page (owner,
  * 27 Nov 2026), where it carries the referral code so the lead reaches GHL marked "Referred by".
  */
-export function LandingQuoteForm({ source = "landing", referralCode, referrerName }: { source?: string; referralCode?: string; referrerName?: string }) {
-  // From a referral link: already "Yes", with the name from the link (they can add the surname)
-  const [v, setV] = useState<Input>(referralCode ? { ...EMPTY, referred: "yes", referrerName: referrerName ?? "" } : EMPTY);
+type Props = {
+  source?: string;
+  referralCode?: string;
+  referrerName?: string;
+  /** Pre-selected service (a service page). Not asked: the team confirms it on the call. */
+  service?: string;
+  /** Pre-filled address, for example the suburb on an area page. */
+  suburb?: string;
+  /** Hide the form's own heading where the page already has one. */
+  showTitle?: boolean;
+  /** Read ?service= and ?suburb= from the address bar (the /quote page). */
+  fromUrl?: boolean;
+};
+
+export function LandingQuoteForm({ source = "landing", referralCode, referrerName, service, suburb, showTitle = true, fromUrl = false }: Props) {
+  // From a referral link: already "Yes", with the name from the link
+  const [v, setV] = useState<Input>({
+    ...EMPTY,
+    ...(service && quoteServiceOptions.some((o) => o.value === service) ? { service } : {}),
+    ...(suburb ? { address: suburb } : {}),
+    ...(referralCode ? { referred: "yes", referrerName: referrerName ?? "" } : {}),
+  });
   const [step, setStep] = useState(1);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -50,6 +73,19 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => setRecent(readRecentRequest()), []);
+
+  // Read ?service= and ?suburb= after mount, so the page itself can stay static.
+  useEffect(() => {
+    if (!fromUrl) return;
+    const sp = new URLSearchParams(window.location.search);
+    const sv = sp.get("service");
+    const sub = sp.get("suburb");
+    setV((p) => ({
+      ...p,
+      ...(sv && quoteServiceOptions.some((o) => o.value === sv) ? { service: sv } : {}),
+      ...(sub && !p.address ? { address: sub.slice(0, 120) } : {}),
+    }));
+  }, [fromUrl]);
 
   useEffect(() => {
     if (!sent) return;
@@ -71,25 +107,15 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
   }
 
   /** The tapped answer turns navy and pulses at once, then the next question wipes in (within 400 ms). */
-  function tap(k: "roofType" | "storeys" | "insurance" | "timing", value: string, el?: Element | null) {
+  function tap(k: TapKey, value: string, el?: Element | null) {
     set(k, value);
     pulse(el);
     window.setTimeout(() => setStep((s) => s + 1), el ? 180 : 0);
   }
 
-  function toggleExtra(value: string) {
-    touch();
-    setV((p) => {
-      if (value === "none") return { ...p, extras: p.extras === "none" ? "" : "none" };
-      const now = p.extras === "none" ? [] : p.extras.split(",").filter(Boolean);
-      const next = now.includes(value) ? now.filter((x) => x !== value) : [...now, value];
-      return { ...p, extras: next.join(",") };
-    });
-  }
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const errs = { ...validateLeadInput(v), ...referralAnswerErrors(v) };
+    const errs = validateLeadInput(v);
     errs.address ??= addressPickError(v.address, addressStatus);
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) return;
@@ -122,13 +148,14 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
     }
   }
 
-  /** "Tile · Double storey · More than 30 years · Solar panels": what they told us so far. */
+  /** "Tile roof · Double storey · Just getting prices": what they told us so far. */
   const summary = (x: Input) =>
     [
       x.roofType && x.roofType !== "unsure" ? `${optionLabel(roofTypeOptions, x.roofType)} roof` : "",
       x.storeys && x.storeys !== "unsure" ? optionLabel(storeyOptions, x.storeys) : "",
+      x.timing ? optionLabel(timingOptions, x.timing) : "",
+      x.homeowner === "no" ? "Not the homeowner" : "",
       x.insurance === "yes" ? "Insurance job" : "",
-      ...(x.extras && x.extras !== "none" ? x.extras.split(",").map((e) => optionLabel(extraOptions, e)) : []),
     ].filter(Boolean);
 
   if (sent) {
@@ -136,9 +163,9 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
     const glance: [string, string][] = [
       ["Roof", optionLabel(roofTypeOptions, sent.roofType)],
       ["Storeys", optionLabel(storeyOptions, sent.storeys)],
-      ["Insurance job", optionLabel(insuranceOptions, sent.insurance)],
-      ["Also include", sent.extras === "none" ? "Nothing extra" : sent.extras.split(",").filter(Boolean).map((e) => optionLabel(extraOptions, e)).join(", ")],
       ["Timing", optionLabel(timingOptions, sent.timing)],
+      ["Homeowner", optionLabel(homeownerOptions, sent.homeowner)],
+      ["Insurance job", optionLabel(insuranceOptions, sent.insurance)],
       ["Referred by", sent.referred === "yes" ? sent.referrerName.trim() : ""],
       ["Address", sent.address],
     ].filter(([, val]) => Boolean(val)) as [string, string][];
@@ -192,13 +219,12 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
       <Icon name="chevronLeft" size={16} />Back
     </button>
   );
-  const picked = v.extras === "none" ? [] : v.extras.split(",").filter(Boolean);
   const sofar = summary(v);
 
   return (
     <form onSubmit={submit} noValidate aria-label="Free quote request">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-display text-[21px] font-semibold leading-tight text-ink sm:text-[24px] lg:text-[30px] lg:tracking-[-0.02em]">Get your free quote</h2>
+        {showTitle ? <h2 className="font-display text-[21px] font-semibold leading-tight text-ink sm:text-[24px] lg:text-[30px] lg:tracking-[-0.02em]">Get your free quote</h2> : <span />}
         <span className="shrink-0 text-[14px] font-semibold text-caption">{step < STEPS ? `Step ${step} of ${STEPS}` : "Last step"}</span>
       </div>
       <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${STEPS}, 1fr)` }} aria-hidden="true">
@@ -236,46 +262,8 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
           ) : null,
         )}
 
-        {step === 4 ? (
-          <fieldset className="tt-enter">
-            <legend className="mb-1 text-[17px] font-semibold text-ink">Anything else we should include?</legend>
-            <p className="mb-3 text-[14.5px] text-mute">Pick any that apply.</p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {[...extraOptions, { value: "none", label: "None of these" }].map((o) => {
-                const on = o.value === "none" ? v.extras === "none" : picked.includes(o.value);
-                return (
-                  <button key={o.value} type="button" onClick={(e) => { toggleExtra(o.value); pulse(e.currentTarget); }} aria-pressed={on} className={choice(on)}>
-                    {o.label}
-                    <span className={`grid size-6 flex-none place-items-center rounded-md ${on ? "bg-tin text-navy-2" : "border border-line"}`}>
-                      <SwapIcon on={on} off={<span className="size-[15px]" />} onIcon={<Icon name="check" size={15} strokeWidth={3} />} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <button type="button" onClick={() => setStep(5)} className="btn btn-navy btn-lg mt-4 w-full">
-              {v.extras ? "Next" : "Skip"} <Icon name="arrow" size={18} />
-            </button>
-            {back}
-          </fieldset>
-        ) : null}
 
-        {step === 5 ? (
-          <fieldset className="tt-enter">
-            <legend className="mb-3 text-[17px] font-semibold text-ink">When would you like it done?</legend>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {timingOptions.map((o) => (
-                <button key={o.value} type="button" onClick={(e) => tap("timing", o.value, e.currentTarget)} aria-pressed={v.timing === o.value} className={choice(v.timing === o.value)}>
-                  {o.label}
-                  <Icon name="chevronRight" size={18} />
-                </button>
-              ))}
-            </div>
-            {back}
-          </fieldset>
-        ) : null}
-
-        {step === 6 ? (
+        {step === STEPS ? (
           <div className="tt-enter grid gap-4">
             <p className="text-[17px] font-semibold text-ink">Where should we call you?</p>
             {sofar.length ? (
@@ -301,19 +289,6 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
               onChange={(value, status) => { set("address", value); setAddressStatus(status); }}
               error={errors.address}
               errorId={fid("address-err")}
-            />
-            <div>
-              <label htmlFor={fid("email")} className="field-label">Email <span className="font-normal text-caption">(optional, for your written quote)</span></label>
-              <input id={fid("email")} className="field" type="email" inputMode="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} {...aria("email")} />
-              {err("email")}
-            </div>
-            <ReferralQuestion
-              id={fid("ref")}
-              referred={v.referred}
-              referrerName={v.referrerName}
-              onReferred={(x) => set("referred", x)}
-              onName={(x) => set("referrerName", x)}
-              errors={errors}
             />
             <button type="submit" disabled={busy} className="btn btn-primary btn-lg mt-1 w-full disabled:opacity-60">
               {busy ? "Sending..." : "Get my free quote"}

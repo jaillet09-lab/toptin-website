@@ -41,6 +41,7 @@ function rows(lead: Lead): [string, string][] {
     ...(lead.storeys ? [["Storeys", lead.storeys] as [string, string]] : []),
     ...(lead.extras ? [["Also include", lead.extras] as [string, string]] : []),
     ...(lead.timing ? [["Timing", lead.timing] as [string, string]] : []),
+    ...(lead.homeowner ? [["Homeowner", lead.homeowner] as [string, string]] : []),
     ...(lead.insurance ? [["Insurance job", lead.insurance] as [string, string]] : []),
     ...(isReferral(lead) ? [["Referred by", referralLine(lead)] as [string, string]] : []),
   ];
@@ -210,6 +211,7 @@ const ghlAdapter: Adapter = {
       lead.roofAge && `Age: ${lead.roofAge}`,
       lead.extras && `Also include: ${lead.extras}`,
       lead.timing && `Timing: ${lead.timing}`,
+      lead.homeowner && `Homeowner: ${lead.homeowner}`,
       lead.insurance && `Insurance job: ${lead.insurance}`,
       photos.length ? `${photos.length} photo(s) sent with the form (not attached in GHL)` : "",
       lead.message,
@@ -237,6 +239,7 @@ const ghlAdapter: Adapter = {
           also_include: lead.extras,
           timing: lead.timing,
           insurance_job: lead.insurance,
+          homeowner: lead.homeowner,
           service: lead.serviceLabel,
           came_from: isReferral(lead) ? `Referral: ${referralLine(lead)}` : ad,
           referred_by: isReferral(lead) ? referralLine(lead) : "",

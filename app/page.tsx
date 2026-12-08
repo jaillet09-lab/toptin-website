@@ -75,7 +75,7 @@ export default function HomePage() {
               <Link href="/quote" className="btn btn-primary btn-lg">Get a free quote <Icon name="arrow" size={18} /></Link>
               <TelLink location="hero" className="btn btn-ghost btn-lg"><Icon name="phone" size={18} />Call {siteConfig.phone}</TelLink>
             </div>
-            <div className="mt-7"><RatingSummary dark /></div>
+            <div className="mt-7"><RatingSummary /></div>
           </div>
           <div className="relative hidden aspect-[4/3] overflow-hidden rounded-lg bg-navy-2 lg:block">
             <Image src={heroPhoto.src} alt={heroPhoto.alt} fill priority sizes="(max-width: 1023px) 1px, 46vw" quality={75} className="object-cover" />
@@ -268,15 +268,15 @@ export default function HomePage() {
       <Section tone="navy" id="quote" label="Get a free quote">
         <div className="wrap grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <SectionHeading eyebrow="Free quote" title="Tell us about your roof." lead="Two short steps. We come out, look at the roof and send you a written price." />
+            <SectionHeading eyebrow="Free quote" title="Tell us about your roof." lead="Five quick taps and your number. We come out, look at the roof and send you a written price." />
             <ul className="mt-8 grid gap-3 text-[16px] text-white/85">
               {["No obligation", "A written, itemised quote", `QBCC licence ${siteConfig.qbcc}`].map((t) => (
                 <li key={t} className="flex items-center gap-3"><Icon name="check" size={18} className="text-tin" />{t}</li>
               ))}
             </ul>
           </div>
-          <div className="rounded-lg bg-white/[0.05] p-6 ring-1 ring-white/12 md:p-8">
-            <QuoteForm source="home" dark />
+          <div className="rounded-lg bg-white p-6 text-text md:p-8">
+            <QuoteForm source="home" />
           </div>
         </div>
       </Section>

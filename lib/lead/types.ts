@@ -13,8 +13,10 @@ export type Lead = {
   storeys: string;
   extras: string;
   timing: string;
-  /** "Yes" when the insurer is paying for the roof (ads landing page). */
+  /** "Yes" when the insurer is paying for the roof. */
   insurance: string;
+  /** "Are you the homeowner?" Yes or No (every form, owner 8 Dec 2026). */
+  homeowner: string;
   message: string;
   /**
    * The answers in the TopTin System quote flow's own ids and values (lib/questions.ts there), sent
@@ -71,6 +73,12 @@ export const extraOptions: Option[] = [
   { value: "skylights", label: "Skylights" },
   { value: "whirlybirds", label: "Whirlybirds" },
   { value: "gutters", label: "New gutters too" },
+];
+
+/** Asked on every form (owner, 8 Dec 2026). */
+export const homeownerOptions: Option[] = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
 ];
 
 /** Ads landing page (owner, 27 Oct 2026): asked instead of the roof's age. */

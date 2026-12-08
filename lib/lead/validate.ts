@@ -1,5 +1,5 @@
 import { quoteServiceOptions } from "@/data/services";
-import { extraOptions, insuranceOptions, optionLabel, roofAgeOptions, roofTypeOptions, storeyOptions, timingOptions, toQuoteAnswers, type Lead, type LeadPhoto } from "./types";
+import { extraOptions, homeownerOptions, insuranceOptions, optionLabel, roofAgeOptions, roofTypeOptions, storeyOptions, timingOptions, toQuoteAnswers, type Lead, type LeadPhoto } from "./types";
 
 export type LeadInput = {
   name: string;
@@ -16,6 +16,7 @@ export type LeadInput = {
   timing?: string;
   /** "yes" or "no": is the insurer paying for the roof? */
   insurance?: string;
+  homeowner?: string;
   /** "yes" or "no": did someone refer them to us? Every quote form asks (owner, 27 Nov 2026). */
   referred?: string;
   /** Who referred them, when referred is "yes". */
@@ -67,6 +68,7 @@ export function validateLeadInput(input: LeadInput): FieldErrors {
   if (input.extras && input.extras !== "none" && !input.extras.split(",").every((x) => extraOptions.some((o) => o.value === x))) errors.extras = "Pick from the list.";
   if (input.timing && !timingOptions.some((o) => o.value === input.timing)) errors.timing = "Pick when you would like it done.";
   if (input.insurance && !insuranceOptions.some((o) => o.value === input.insurance)) errors.insurance = "Pick yes or no.";
+  if (input.homeowner && !homeownerOptions.some((o) => o.value === input.homeowner)) errors.homeowner = "Pick yes or no.";
   if (input.referred && input.referred !== "yes" && input.referred !== "no") errors.referred = "Please answer yes or no.";
   if ((input.referrerName ?? "").length > 120) errors.referrerName = "Please keep the name under 120 characters.";
   if (input.message.length > 4000) errors.message = "Please keep the message under 4,000 characters.";
@@ -116,6 +118,7 @@ export async function parseSubmission(fd: FormData, meta: { userAgent: string })
     extras: str(fd, "extras", 100),
     timing: str(fd, "timing", 20),
     insurance: str(fd, "insurance", 5),
+    homeowner: str(fd, "homeowner", 5),
     referred: str(fd, "referred", 3).toLowerCase(),
     referrerName: str(fd, "referrerName", 120),
     message: str(fd, "message", 4000),
@@ -148,6 +151,7 @@ export async function parseSubmission(fd: FormData, meta: { userAgent: string })
     extras: input.extras === "none" ? "None of these" : (input.extras ?? "").split(",").filter(Boolean).map((x) => optionLabel(extraOptions, x)).join(", "),
     timing: input.timing ? optionLabel(timingOptions, input.timing) : "",
     insurance: input.insurance ? optionLabel(insuranceOptions, input.insurance) : "",
+    homeowner: input.homeowner ? optionLabel(homeownerOptions, input.homeowner) : "",
     quoteAnswers: toQuoteAnswers({ roofType: input.roofType, storeys: input.storeys ?? "", extras: input.extras === "none" ? "none" : input.extras ?? "" }),
     addressStatus: (["picked", "manual"] as const).find((s) => s === str(fd, "addressStatus", 10)) ?? "",
     flags: [],

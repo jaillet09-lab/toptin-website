@@ -11,7 +11,7 @@ import { RatingSummary } from "@/components/Reviews";
 export const metadata: Metadata = buildMetadata({
   title: "Get a Free Roof Replacement Quote in Brisbane",
   description:
-    "Request a free, no-obligation roof replacement or Colorbond quote in Brisbane. Two short steps and a written price after we inspect the roof.",
+    "Request a free, no-obligation roof replacement or Colorbond quote in Brisbane. Five quick questions and a written price after we inspect the roof.",
   path: "/quote",
   ogTitle: "Get a free roofing quote",
 });
@@ -38,8 +38,8 @@ export default function QuotePage() {
             <p className="mt-1 text-[14px] text-white/65">{siteConfig.hours.label}</p>
           </div>
         </div>
-        <div className="rounded-lg bg-white/[0.05] p-6 ring-1 ring-white/12 md:p-8">
-          <QuoteForm source="quote-page" dark fromUrl />
+        <div className="rounded-lg bg-white p-6 text-text md:p-8">
+          <QuoteForm source="quote-page" fromUrl />
         </div>
       </div>
       <div className="bg-page text-text">

@@ -202,7 +202,7 @@ export default function RoofReplacementQuotePage() {
           <div className="on-dark lg:pt-8">
             <span className="eyebrow">Free quote</span>
             <h2 className="display-lg mt-4 max-w-[16ch]">Ready for a written quote?</h2>
-            <p className="lead mt-5">Answer three quick questions. We call you back to book a free inspection.</p>
+            <p className="lead mt-5">Answer five quick questions. We call you back to book a free inspection.</p>
             <p className="mt-8 text-[16px] text-[var(--mist)]">Rather talk it through now?</p>
             <TelLink location="landing-bottom" className="mt-1 inline-flex items-center gap-2 font-display text-[28px] font-semibold text-white hover:text-tin">
               <Icon name="phone" size={22} className="text-tin" />{siteConfig.phone}

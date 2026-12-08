@@ -51,8 +51,8 @@ export default function ContactPage() {
             </div>
           </div>
           <div className="card p-6 md:p-8">
-            <h2 className="font-display text-[26px] font-semibold text-navy">Send us a message</h2>
-            <p className="mt-2 mb-6 text-[15.5px] text-mute">For a quote, a question or anything else about your roof.</p>
+            <h2 className="font-display text-[26px] font-semibold text-navy">Get a free quote</h2>
+            <p className="mt-2 mb-6 text-[15.5px] text-mute">Five quick taps and your number, and we call you back. For anything else, call or email us.</p>
             <QuoteForm source="contact" />
           </div>
         </div>
