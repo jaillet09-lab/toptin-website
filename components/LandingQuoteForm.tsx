@@ -117,6 +117,8 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
     e.preventDefault();
     const errs = validateLeadInput(v);
     errs.address ??= addressPickError(v.address, addressStatus);
+    // The estimate goes by email, so this form needs one (owner, 17 Dec 2026)
+    if (!v.email.trim()) errs.email = "Please enter your email so we can send the estimate.";
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) return;
     setBusy(true);
@@ -230,7 +232,7 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
       <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${STEPS}, 1fr)` }} aria-hidden="true">
         {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1 rounded-full ${i < step ? "bg-tin" : "bg-line"}`} />)}
       </div>
-      {step === 1 ? <p className="mt-3 text-[14.5px] text-mute">Five quick taps, then where to call you.</p> : null}
+      {step === 1 ? <p className="mt-3 text-[14.5px] text-mute">Five quick taps, then where to send your estimate.</p> : null}
 
       {/* Honeypot: hidden from people */}
       <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
@@ -265,7 +267,7 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
 
         {step === STEPS ? (
           <div className="tt-enter grid gap-4">
-            <p className="text-[17px] font-semibold text-ink">Where should we call you?</p>
+            <p className="text-[17px] font-semibold text-ink">Where do we send the estimate?</p>
             {sofar.length ? (
               <p className="flex flex-wrap gap-1.5 text-[13.5px]" aria-label="Your answers so far">
                 {sofar.map((s) => <span key={s} className="rounded-md bg-page px-2.5 py-1 font-semibold text-navy-2">{s}</span>)}
@@ -280,6 +282,11 @@ export function LandingQuoteForm({ source = "landing", referralCode, referrerNam
               <label htmlFor={fid("phone")} className="field-label">Phone</label>
               <input id={fid("phone")} className="field" type="tel" inputMode="tel" autoComplete="tel" placeholder="04XX XXX XXX" value={v.phone} onChange={(e) => set("phone", e.target.value)} {...aria("phone")} />
               {err("phone")}
+            </div>
+            <div>
+              <label htmlFor={fid("email")} className="field-label">Email</label>
+              <input id={fid("email")} className="field" type="email" inputMode="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} {...aria("email")} />
+              {err("email")}
             </div>
             <AddressField
               id={fid("address")}
